@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>I Love You</title>
+
+
+    <style>
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+        }
+
+
+        body {
+            background: #000;
+            overflow: hidden;
+        }
+
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+<canvas id="canvas"></canvas>
+
+
+<script>
+
+
+// =====================================================
+// CANVAS
+// =====================================================
+
+const canvas =
+    document.getElementById("canvas");
+
+const ctx =
+    canvas.getContext("2d");
+
+
+function resize() {
+
+    canvas.width =
+        window.innerWidth;
+
+    canvas.height =
+        window.innerHeight;
+
+}
+
+
+resize();
+
+
+window.addEventListener(
+    "resize",
+    resize
+);
+
+
+// =====================================================
+// ตั้งค่า
+// =====================================================
+
+const text = "I LOVE YOU";
+
+
+// จำนวนคำด้านใน
+const amount = 600;
+
+
+// ขนาดตัวหนังสือ
+const fontSize = 12;
+
+
+// -----------------------------------------------------
+// เวลาสร้างกรอบหัวใจ
+// -----------------------------------------------------
+
+const outlineTime = 10000;
+
+
+// ไม่มีช่วงหยุด
+const pauseTime = 0;
+
+
+// -----------------------------------------------------
+// เวลาที่ใช้เติมหัวใจทั้งหมด
+// -----------------------------------------------------
+//
+// 30 วินาที
+//
+// ไม่ใช่ 5 วิ / 1 คำ
+//
+
+const fillTime = 30000;
+
+
+// =====================================================
+// สมการหัวใจ
+// =====================================================
+
+function heart(t) {
+
+    return {
+
+        x:
+            16 *
+            Math.pow(
+                Math.sin(t),
+                3
+            ),
+
+        y:
+            13 *
+            Math.cos(t)
+            -
+            5 *
+            Math.cos(2 * t)
+            -
+            2 *
+            Math.cos(3 * t)
+            -
+            Math.cos(4 * t)
+
+    };
+
+}
+
+
+// =====================================================
+// สร้างกรอบหัวใจ
+// =====================================================
+
+let outlineWords = [];
+
+
+// จำนวนคำบนกรอบ
+const outlineAmount = 180;
+
+
+for (
+    let i = 0;
+    i < outlineAmount;
+    i++
+) {
+
+    const t =
+        (i / outlineAmount) *
+        Math.PI *
+        2;
+
+
+    const point =
+        heart(t);
+
+
+    outlineWords.push({
+
+        x: point.x,
+
+        y: point.y
+
+    });
+
+}
+
+
+// =====================================================
+// สร้าง Polygon ของหัวใจ
+// =====================================================
+
+let heartPolygon = [];
+
+const polygonPoints = 720;
+
+
+for (
+    let i = 0;
+    i < polygonPoints;
+    i++
+) {
+
+    const t =
+        (i / polygonPoints) *
+        Math.PI *
+        2;
+
+
+    heartPolygon.push(
+        heart(t)
+    );
+
+}
+
+
+// =====================================================
+// ตรวจว่าจุดอยู่ในหัวใจหรือไม่
+// =====================================================
+
+function insideHeart(x, y) {
+
+    let inside = false;
+
+
+    for (
+        let i = 0,
+        j = heartPolygon.length - 1;
+
+        i < heartPolygon.length;
+
+        j = i++
+    ) {
+
+        const xi =
+            heartPolygon[i].x;
+
+        const yi =
+            heartPolygon[i].y;
+
+
+        const xj =
+            heartPolygon[j].x;
+
+        const yj =
+            heartPolygon[j].y;
+
+
+        const intersect =
+            (
+                yi > y
+            ) !==
+            (
+                yj > y
+            )
+            &&
+            x <
+            (
+                (xj - xi) *
+                (y - yi) /
+                (yj - yi)
+                +
+                xi
+            );
+
+
+        if (intersect) {
+
+            inside =
+                !inside;
+
+        }
+
+    }
+
+
+    return inside;
+
+}
+
+
+// =====================================================
+// สร้างจุดด้านในหัวใจ
+// =====================================================
+//
+// ใช้ GRID
+//
+// ทำให้คำกระจายทั่วหัวใจ
+// และไม่มากองอยู่ตรงกลาง
+//
+
+let candidates = [];
+
+
+// ระยะห่างของแต่ละคำ
+const gridSize = 1.35;
+
+
+for (
+    let y = -17;
+    y <= 13;
+    y += gridSize
+) {
+
+    for (
+        let x = -16;
+        x <= 16;
+        x += gridSize
+    ) {
+
+
+        // สุ่มตำแหน่งเล็กน้อย
+        // เพื่อให้ดูเหมือนในคลิป
+        // ไม่เป็นตารางเกินไป
+
+        const randomX =
+            x +
+            (Math.random() - 0.5) *
+            0.45;
+
+
+        const randomY =
+            y +
+            (Math.random() - 0.5) *
+            0.45;
+
+
+        if (
+            insideHeart(
+                randomX,
+                randomY
+            )
+        ) {
+
+            candidates.push({
+
+                x: randomX,
+
+                y: randomY
+
+            });
+
+        }
+
+    }
+
+}
+
+
+// =====================================================
+// แบ่งพื้นที่เป็นโซน
+// =====================================================
+//
+// จุดสำคัญของ Animation
+//
+// เราไม่สุ่มทั้งหมดทีเดียว
+//
+// เพราะถ้าสุ่มทั้งหมดอาจเกิดการกอง
+// อยู่บริเวณใดบริเวณหนึ่ง
+//
+// จึงแบ่งหัวใจเป็นหลายช่อง
+// แล้วหยิบคำจากทุกช่องสลับกัน
+//
+// ผลคือคำจะค่อย ๆ ปรากฏทั่วหัวใจ
+//
+
+const columns = 8;
+const rows = 7;
+
+
+let zones = [];
+
+for (
+    let r = 0;
+    r < rows;
+    r++
+) {
+
+    for (
+        let c = 0;
+        c < columns;
+        c++
+    ) {
+
+        zones.push([]);
+
+    }
+
+}
+
+
+// -----------------------------------------------------
+// ใส่แต่ละจุดลงในโซน
+// -----------------------------------------------------
+
+candidates.forEach(
+    point => {
+
+
+        const normalizedX =
+            (point.x + 16) / 32;
+
+
+        const normalizedY =
+            (point.y + 17) / 30;
+
+
+        let column =
+            Math.floor(
+                normalizedX *
+                columns
+            );
+
+
+        let row =
+            Math.floor(
+                normalizedY *
+                rows
+            );
+
+
+        column =
+            Math.max(
+                0,
+                Math.min(
+                    columns - 1,
+                    column
+                )
+            );
+
+
+        row =
+            Math.max(
+                0,
+                Math.min(
+                    rows - 1,
+                    row
+                )
+            );
+
+
+        const zoneIndex =
+            row * columns +
+            column;
+
+
+        zones[zoneIndex].push(
+            point
+        );
+
+    }
+);
+
+
+// =====================================================
+// สุ่มจุดภายในแต่ละโซน
+// =====================================================
+
+zones.forEach(
+    zone => {
+
+        zone.sort(
+            () =>
+                Math.random() -
+                0.5
+        );
+
+    }
+);
+
+
+// =====================================================
+// สร้างลำดับเติมแบบกระจายทั่วหัวใจ
+// =====================================================
+
+let fillWords = [];
+
+
+// สลับหยิบจากทุกโซน
+//
+// รอบแรก → ทั่วหัวใจ
+// รอบสอง → ทั่วหัวใจ
+// รอบสาม → ทั่วหัวใจ
+//
+// ทำจนกว่าจะครบ
+//
+
+let maxZoneLength = 0;
+
+
+zones.forEach(
+    zone => {
+
+        maxZoneLength =
+            Math.max(
+                maxZoneLength,
+                zone.length
+            );
+
+    }
+);
+
+
+for (
+    let round = 0;
+    round < maxZoneLength;
+    round++
+) {
+
+
+    // สุ่มลำดับโซน
+    let zoneOrder =
+        zones.map(
+            (_, index) =>
+                index
+        );
+
+
+    zoneOrder.sort(
+        () =>
+            Math.random() -
+            0.5
+    );
+
+
+    zoneOrder.forEach(
+        zoneIndex => {
+
+
+            const zone =
+                zones[zoneIndex];
+
+
+            if (
+                zone[round]
+            ) {
+
+                fillWords.push(
+                    zone[round]
+                );
+
+            }
+
+        }
+    );
+
+}
+
+
+// จำกัดจำนวน
+fillWords =
+    fillWords.slice(
+        0,
+        amount
+    );
+
+
+// =====================================================
+// เวลาเริ่ม
+// =====================================================
+
+let startTime = null;
+
+
+// =====================================================
+// วาดข้อความเรืองแสง
+// =====================================================
+
+function drawText(
+    text,
+    x,
+    y,
+    opacity
+) {
+
+
+    if (opacity <= 0) {
+        return;
+    }
+
+
+    ctx.save();
+
+
+    ctx.font =
+        `bold ${fontSize}px Arial`;
+
+
+    ctx.textAlign =
+        "center";
+
+
+    ctx.textBaseline =
+        "middle";
+
+
+    // =================================================
+    // แสงฟุ้งใหญ่
+    // =================================================
+
+    ctx.shadowColor =
+        "#006cff";
+
+    ctx.shadowBlur =
+        60;
+
+
+    ctx.fillStyle =
+        `rgba(
+            0,
+            70,
+            255,
+            ${opacity * 0.20}
+        )`;
+
+
+    ctx.fillText(
+        text,
+        x,
+        y
+    );
+
+
+    // =================================================
+    // แสงฟุ้งชั้นกลาง
+    // =================================================
+
+    ctx.shadowColor =
+        "#008cff";
+
+    ctx.shadowBlur =
+        38;
+
+
+    ctx.fillStyle =
+        `rgba(
+            0,
+            120,
+            255,
+            ${opacity * 0.35}
+        )`;
+
+
+    ctx.fillText(
+        text,
+        x,
+        y
+    );
+
+
+    // =================================================
+    // แสงสีน้ำเงินเข้ม
+    // =================================================
+
+    ctx.shadowColor =
+        "#00aaff";
+
+    ctx.shadowBlur =
+        22;
+
+
+    ctx.fillStyle =
+        `rgba(
+            0,
+            160,
+            255,
+            ${opacity * 0.65}
+        )`;
+
+
+    ctx.fillText(
+        text,
+        x,
+        y
+    );
+
+
+    // =================================================
+    // ตัวหนังสือจริง
+    // =================================================
+
+    ctx.shadowColor =
+        "#00c8ff";
+
+    ctx.shadowBlur =
+        10;
+
+
+    ctx.fillStyle =
+        `rgba(
+            25,
+            175,
+            255,
+            ${opacity}
+        )`;
+
+
+    ctx.fillText(
+        text,
+        x,
+        y
+    );
+
+
+    ctx.restore();
+
+}
+
+
+// =====================================================
+// ANIMATION
+// =====================================================
+
+function draw(timestamp) {
+
+
+    if (!startTime) {
+
+        startTime =
+            timestamp;
+
+    }
+
+
+    const elapsed =
+        timestamp -
+        startTime;
+
+
+    // -------------------------------------------------
+    // ล้างหน้าจอ
+    // -------------------------------------------------
+
+    ctx.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+
+    // =================================================
+    // ตำแหน่งกลาง
+    // =================================================
+
+    const centerX =
+        canvas.width / 2;
+
+
+    const centerY =
+        canvas.height / 2;
+
+
+    // =================================================
+    // ขนาดหัวใจ
+    // =================================================
+
+    const scale =
+        Math.min(
+            canvas.width,
+            canvas.height
+        ) / 42;
+
+
+    // =================================================
+    // PHASE 1
+    // สร้างกรอบหัวใจ
+    // =================================================
+
+    if (
+        elapsed <
+        outlineTime
+    ) {
+
+
+        const progress =
+            elapsed /
+            outlineTime;
+
+
+        const visible =
+            Math.floor(
+                progress *
+                outlineWords.length
+            );
+
+
+        for (
+            let i = 0;
+            i < visible;
+            i++
+        ) {
+
+
+            const word =
+                outlineWords[i];
+
+
+            const x =
+                centerX +
+                word.x *
+                scale;
+
+
+            const y =
+                centerY -
+                word.y *
+                scale;
+
+
+            drawText(
+                text,
+                x,
+                y,
+                1
+            );
+
+        }
+
+    }
+
+
+    // =================================================
+    // PHASE 2
+    // เติมด้านใน
+    // =================================================
+
+    else {
+
+
+        // ------------------------------------------------
+        // วาดกรอบหัวใจทั้งหมด
+        // ------------------------------------------------
+
+        outlineWords.forEach(
+            word => {
+
+
+                const x =
+                    centerX +
+                    word.x *
+                    scale;
+
+
+                const y =
+                    centerY -
+                    word.y *
+                    scale;
+
+
+                drawText(
+                    text,
+                    x,
+                    y,
+                    1
+                );
+
+            }
+        );
+
+
+        // ------------------------------------------------
+        // เวลาที่ผ่านหลังจากกรอบเสร็จ
+        // ------------------------------------------------
+
+        const fillElapsed =
+            elapsed -
+            outlineTime -
+            pauseTime;
+
+
+        // ------------------------------------------------
+        // ความคืบหน้า
+        // ------------------------------------------------
+
+        const progress =
+            Math.min(
+                fillElapsed /
+                fillTime,
+                1
+            );
+
+
+        // =================================================
+        // จำนวนคำแบบต่อเนื่อง
+        // =================================================
+        //
+        // ไม่ใช้ Math.floor อย่างเดียว
+        //
+        // ทำให้คำถัดไปค่อย ๆ สว่างขึ้น
+        // ขณะที่คำก่อนหน้านั้นยังอยู่
+        //
+
+        const exactVisible =
+            progress *
+            fillWords.length;
+
+
+        const fullWords =
+            Math.floor(
+                exactVisible
+            );
+
+
+        const partialOpacity =
+            exactVisible -
+            fullWords;
+
+
+        // ------------------------------------------------
+        // วาดคำที่เต็มแล้ว
+        // ------------------------------------------------
+
+        for (
+            let i = 0;
+            i < fullWords;
+            i++
+        ) {
+
+
+            const word =
+                fillWords[i];
+
+
+            const x =
+                centerX +
+                word.x *
+                scale;
+
+
+            const y =
+                centerY -
+                word.y *
+                scale;
+
+
+            drawText(
+                text,
+                x,
+                y,
+                0.85
+            );
+
+        }
+
+
+        // ------------------------------------------------
+        // คำถัดไปค่อย ๆ โผล่
+        // ------------------------------------------------
+
+        if (
+            fullWords <
+            fillWords.length
+        ) {
+
+
+            const word =
+                fillWords[
+                    fullWords
+                ];
+
+
+            const x =
+                centerX +
+                word.x *
+                scale;
+
+
+            const y =
+                centerY -
+                word.y *
+                scale;
+
+
+            drawText(
+                text,
+                x,
+                y,
+                partialOpacity *
+                0.85
+            );
+
+        }
+
+    }
+
+
+    // =================================================
+    // ทำต่อไปเรื่อย ๆ
+    // =================================================
+
+    requestAnimationFrame(
+        draw
+    );
+
+}
+
+
+// =====================================================
+// เริ่ม Animation
+// =====================================================
+
+requestAnimationFrame(
+    draw
+);
+
+
+</script>
+
+</body>
+
+</html>
